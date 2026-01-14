@@ -1,0 +1,55 @@
+# Accelerating Python with OpenACC and F2py on NVIDIA GPUs 
+
+## 1. The Workflow 
+
+We use the **Object File Method** to separate compilation (NVHPC) from interface generation (F2PY). This ensures all OpenACC/CUDA flags are correctly respected.
+
+### step 1: create the Fortran Source 
+
+his file contains the kernel. Note the use of `!$acc` directives and the explicit argument order.
+
+### step 2: Create the Signature file (.pyf) 
+
+The command to creating the file: 
+```bash
+python -m numpy.f2py acc_2d_matrix.f90 -m acc_2d_matrix -h acc_2d_matrix.pyf
+# acc_2d_matrix.f90 -- your Fortran source file 
+# -m acc_2d_matrix -- name of the Python Module to generate 
+# -h acc_ad_matrix.pyf -- generate the signature file
+```
+
+Sometimes, manually creating this file can prevent some F2PY parser errors 
+
+### step 3: Compile and Build 
+Run the following commands to build the Python extension(```.so```). 
+
+```bash 
+nvfortran -c acc_matrix.f90 -acc -gpu=cc90 -fPIC -Minfo=acc
+# -acc      : Enable OpenACC
+# -gpu=cc90 : Target Grace-Hopper (GH200). Use 'native' if compiling on the node itself.
+# -fPIC     : Required for shared libraries
+```
+
+Then link and build the Python extension 
+```bash 
+export LDFLAGS="-acc -gpu=cc90 -Wl,-rpath,$LD_LIBRARY_PATH"
+export NPY_DISTUTILS_APPEND_FLAGS=1
+# -Wl,-rpath : Ensures the shared library finds CUDA libraries at runtime, but it is not neccessary
+
+python -m numpy.f2py -c acc_2d_matrix.pyf acc_2d_matrix.o --fcompiler=nv
+```
+
+### step 4: Create the Python caller 
+
+There are two important things we need to be careful about which are: 
+
+1. Memory layout: Use Fortran Order ('F') when you allocate the field in Python to prevent hidden copies 
+
+```bash 
+data = np.ones((n_rows, n_cols), dtype=np.float32, order="F")
+```
+
+2. Force 32-bit integers in Python to be compatible with Fortran (Python ints are 64-bit by default) 
+
+
+

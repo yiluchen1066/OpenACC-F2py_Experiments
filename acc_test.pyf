@@ -1,0 +1,15 @@
+!    -*- f90 -*-
+! Note: the context of this file is case sensitive.
+
+python module acc_test ! in 
+    interface  ! in :acc_test
+        subroutine run_openacc(z,n) ! in :acc_test:acc_code.f90
+            real dimension(n),intent(inout) :: z
+            integer, optional,intent(in),check(shape(z, 0) == n),depend(z) :: n=shape(z, 0)
+        end subroutine run_openacc
+    end interface 
+end python module acc_test
+
+! This file was auto-generated with f2py (version:2.2.6).
+! See:
+! https://web.archive.org/web/20140822061353/http://cens.ioc.ee/projects/f2py2e
